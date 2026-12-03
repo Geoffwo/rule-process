@@ -6,6 +6,7 @@ const ruleProcess = require('./core/setup')
 const {loadHostConfig} = require('./utils/hosting')
 const {logError} = require('./utils/log')
 const { startServer } = require('./core/web');
+const pkg = require('../package.json');
 
 const baseConfig =  ruleProcess.baseConfig // 基础配置
 
@@ -87,7 +88,7 @@ if (isInteractiveLaunch()) {
 program
     .name('rule-process')
     .description('高级规则处理系统')
-    .version('1.0.0', '-v, --version','显示版本号')
+    .version(pkg.version, '-v, --version','显示版本号')
     .option('--verbose', '显示详细日志')
     .configureHelp({ showGlobalOptions: true });
 
@@ -155,10 +156,11 @@ program
 // HTTP 服务指令：将规则处理能力通过 HTTP 接口暴露
 program
     .command('web')
-    .description('启动 HTTP 服务，通过接口触发规则处理')
+    .description('启动 HTTP 服务，通过接口触发规则处理；浏览器打开服务地址可使用可视化工作台')
     .option('-p, --port <port>', '端口号', '3000')
     .option('-H, --host <host>', '主机地址', 'localhost')
     .option('-c --config <configUrl>', '解析配置文件')
+    .option('--open', '启动后自动打开浏览器')
     .action(async (options) => {
         try {
             startServer({
@@ -166,6 +168,14 @@ program
                 host: options.host,
                 config: options.config
             });
+            if (options.open) {
+                const host = options.host === '0.0.0.0' ? 'localhost' : options.host;
+                const url = 'http://' + host + ':' + options.port;
+                const cmd = process.platform === 'win32'
+                    ? 'start "" "' + url + '"'
+                    : (process.platform === 'darwin' ? 'open "' + url + '"' : 'xdg-open "' + url + '"');
+                require('child_process').exec(cmd);
+            }
         } catch (error) {
             logError('HTTP 服务启动失败:', error.message);
         }

@@ -175,6 +175,21 @@ function loadRuleModule(rulesPath){
     }
 }
 
+function clearRuleCache(rulesPath){
+    let cleared = 0;
+    const clearOne = (resolved) => {
+        const mod = require.cache[resolved];
+        if (!mod) return;
+        (mod.children || []).forEach(child => { if (child && child.id) clearOne(child.id); });
+        delete require.cache[resolved];
+        cleared++;
+    };
+    try{
+        clearOne(require.resolve(rulesPath));
+    }catch(e){}
+    return cleared;
+}
+
 async function buildOutputArray(inputArray, ruleFun, outputPath, ctx) {
     const outputNodeDoc = getOutputNodeDoc(outputPath);
     logInfo('导出对象数组,其中 node模板:\n', outputNodeDoc, '\n');
@@ -281,6 +296,7 @@ function processOutputArray(outputArray, logBuffer = null) {
 
 module.exports = {
     generateBasic,
-    getInputArray
+    getInputArray,
+    clearRuleCache
 };
 

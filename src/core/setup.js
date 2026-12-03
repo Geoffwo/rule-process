@@ -57,7 +57,8 @@ async function build(options={}){
         input=baseConfig.input,
         output=baseConfig.output,
         rule=baseConfig.rule,
-        vars // 运行时变量（CLI -p / WEB body.vars 注入，内存态不落盘）
+        vars, // 运行时变量（CLI -p / WEB body.vars 注入，内存态不落盘）
+        singleRule // web 工作台专用：rule 为文件路径时仅执行该规则（CLI 不传，行为不变）
     }=options
 
     //通用配置 处理option其他参数
@@ -66,7 +67,13 @@ async function build(options={}){
     //预处理自定义插件
     loadPlugin()
 
-    const ruleFiles = loadRuleFiles(rule);
+    let ruleFiles;
+    if (singleRule && rule) {
+        const isFile = await fs.stat(rule).then(s => s.isFile()).catch(() => false);
+        ruleFiles = isFile ? [path.resolve(rule)] : loadRuleFiles(rule);
+    } else {
+        ruleFiles = loadRuleFiles(rule);
+    }
 
     for (const ruleFile of ruleFiles) {
         //预处理依赖
