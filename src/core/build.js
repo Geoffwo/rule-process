@@ -26,6 +26,12 @@ async function generateBasic(inputPath, outputPath, rulesPath, vars) {
         const ruleModule = loadRuleModule(rulesPath);
         logInfo('模板导入结束, 读取模式:', ruleModule.mode, '\n');
 
+        // 规则显式声明禁用（module.exports.disable: true）时跳过执行，不视为错误
+        if (ruleModule.disable) {
+            logInfo(`规则已禁用，跳过执行: ${rulesPath}`, '\n');
+            return;
+        }
+
         logDebug('校验模板开始');
         validateLoadRuleFun(ruleModule.process);
         logDebug('校验模板结束', '\n');
@@ -156,7 +162,8 @@ function loadRuleModule(rulesPath){
         const ruleData = require(rulesPath)
         return {
             process: ruleData.process,
-            mode: ruleData.mode || 'full' // 规则声明读取模式，默认 full
+            mode: ruleData.mode || 'full', // 规则声明读取模式，默认 full
+            disable: ruleData.disable === true // 规则禁用标记（module.exports.disable: true 时跳过执行）
         }
     }catch (e){
         // 如果找不到模块（只处理 MODULE_NOT_FOUND 错误），则尝试用宿主环境依赖
