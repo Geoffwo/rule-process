@@ -7,7 +7,7 @@ const encodeObject = {
         'bmp', 'ico', 'webp', 'tiff',
         'zip', 'rar', 'exe', 'dll',
         'xlsx','xls', 'wav', 'mp3',
-        'docx'
+        'docx','onnx'
     ],
 
     // UTF-8 文本格式
@@ -20,7 +20,7 @@ const encodeObject = {
 
     // 特殊编码格式（按需扩展）
     latin1: ['dat', 'bin'],
-    base64: ['.base64'] //很少遇到必须使用base64解密是数据，通常都可以借助buffer/utf-8代替
+    base64: ['base64'] //很少遇到必须使用base64解密是数据，通常都可以借助buffer/utf-8代替
 };
 
 // 创建快速查询缓存（扩展名 => 编码）
