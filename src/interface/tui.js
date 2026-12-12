@@ -1,6 +1,7 @@
 //交互式输入库，提供 select（下拉选择）、text（文本输入）、toggle（布尔开关）、number（数字输入）
 const prompts = require('prompts');
 const setup = require('../core/setup');
+const { startServer } = require('../core/web');
 
 const cancelOptions = {//全局复用的取消配置
     onCancel: () => {//prompts 任意交互，用户按 ESC 会触发 onCancel，打印提示并退出进程。
@@ -27,7 +28,8 @@ async function runTui() {
             { title: '初始化示例与配置', description: 'init', value: 'init' },
             { title: '安装插件', description: 'install', value: 'install' },
             { title: '查看插件列表', description: 'list', value: 'list' },
-            { title: '卸载插件', description: 'uninstall', value: 'uninstall' }
+            { title: '卸载插件', description: 'uninstall', value: 'uninstall' },
+            { title: '启动 HTTP 服务', description: 'web', value: 'web' }
         ]
     }, cancelOptions);
 
@@ -39,6 +41,7 @@ async function runTui() {
         case 'install': await tuiInstall(); break;
         case 'list': await tuiList(); break;
         case 'uninstall': await tuiUninstall(); break;
+        case 'web': await tuiWeb(); break;
     }
 }
 
@@ -147,6 +150,35 @@ async function tuiUninstall() {
 
     const plugins = result.plugins.trim().split(/\s+/).filter(Boolean);
     await setup.uninstall(plugins, { force: !!result.force });
+}
+
+async function tuiWeb() {
+    const result = await prompts([
+        { type: 'number', name: 'port', message: '端口号 (-p, --port)', initial: 3000, min: 1 },
+        { type: 'text', name: 'host', message: '主机地址 (-H, --host)，如 localhost / 0.0.0.0', initial: 'localhost' },
+        { type: 'text', name: 'config', message: '配置文件路径 (-c, --config)，留空跳过', initial: '' },
+        { type: 'toggle', name: 'open', message: '启动后自动打开浏览器 (--open)', initial: true, active: '是', inactive: '否' }
+    ], cancelOptions);
+
+    if (!result) return;
+
+    startServer({
+        port: parseInt(result.port, 10),
+        host: result.host || 'localhost',
+        config: result.config || undefined
+    });
+
+    if (result.open) {
+        const host = result.host === '0.0.0.0' ? 'localhost' : (result.host || 'localhost');
+        const url = 'http://' + host + ':' + result.port;
+        const cmd = process.platform === 'win32'
+            ? 'start "" "' + url + '"'
+            : (process.platform === 'darwin' ? 'open "' + url + '"' : 'xdg-open "' + url + '"');
+        require('child_process').exec(cmd);
+    }
+
+    // 保持挂起：外层 runTui 结束会 process.exit(0)，这里不 resolve 以维持 HTTP 服务进程存活
+    return new Promise(() => {});
 }
 
 module.exports = { runTui };
