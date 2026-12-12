@@ -7,7 +7,7 @@ const encodeObject = {
         'bmp', 'ico', 'webp', 'tiff',
         'zip', 'rar', 'exe', 'dll',
         'xlsx','xls', 'wav', 'mp3',
-        'docx','onnx'
+        'docx','onnx','pdf'
     ],
 
     // UTF-8 文本格式
